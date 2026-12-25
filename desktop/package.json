@@ -29,7 +29,7 @@
     "electronLanguages": ["en", "en-US"],
     "win": { "target": ["nsis"], "artifactName": "Tabiya-Windows-Setup.${ext}" },
     "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "deleteAppDataOnUninstall": false },
-    "mac": { "target": ["dmg"], "category": "public.app-category.board-games", "identity": "-", "hardenedRuntime": false, "gatekeeperAssess": false, "artifactName": "Tabiya-macOS-${arch}.${ext}" },
+    "mac": { "target": ["dmg"], "category": "public.app-category.board-games", "identity": "-", "signIgnore": ["stockfish-macos"], "hardenedRuntime": false, "gatekeeperAssess": false, "artifactName": "Tabiya-macOS-${arch}.${ext}" },
     "linux": { "target": ["AppImage"], "category": "Game", "executableName": "tabiya", "artifactName": "Tabiya-Linux-${arch}.${ext}" }
   }
 }

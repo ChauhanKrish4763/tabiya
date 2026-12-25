@@ -62,3 +62,4 @@ use a VPN such as Tailscale for remote access.
 systems lack. PyInstaller turns it into one folder (`desktop/assemble.py`), which is the server download. The desktop app is Electron around
 that same folder. It binds to 127.0.0.1 unless the person chooses to share it, and closes the server through its standard input,
 so no process is left behind. The databases are too large for git; `run.py` fetches them from the release `data-1` and checks them.
+On macOS, Stockfish keeps its original file (`signIgnore`): signing it again cuts the Intel build off from its built-in network.
