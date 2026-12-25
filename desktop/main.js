@@ -10,6 +10,7 @@ const HOME = 'https://github.com/ChauhanKrish4763/tabiya'
 const dir = app.isPackaged ? path.join(process.resourcesPath, 'server') : path.join(__dirname, 'bundle', 'tabiya-server')
 const exe = path.join(dir, process.platform === 'win32' ? 'tabiya-server.exe' : 'tabiya-server')
 const data = path.join(app.getPath('userData'), 'data')
+const logFile = path.join(app.getPath('userData'), 'server.log')
 const file = path.join(app.getPath('userData'), 'window.json')
 let prefs = { width: 1360, height: 880, lan: false }
 try { prefs = { ...prefs, ...JSON.parse(fs.readFileSync(file, 'utf8')) } } catch { /* first start */ }
@@ -23,9 +24,10 @@ const url = () => `http://127.0.0.1:${port}`
 async function start() {
   port = port || await free(18800) || await free(0) // the same address each time keeps you signed in
   log = ''
+  try { fs.writeFileSync(logFile, '') } catch { /* logging is optional */ }
   const me = spawn(exe, ['--child', '--port', String(port), '--host', prefs.lan ? '0.0.0.0' : '127.0.0.1', '--data', data], { cwd: dir, windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] })
   server = me
-  for (const s of [me.stdout, me.stderr]) s.on('data', d => { log = (log + d).slice(-4000) })
+  for (const s of [me.stdout, me.stderr]) s.on('data', d => { log = (log + d).slice(-4000); fs.appendFile(logFile, d, () => {}) })
   me.on('error', e => { log += e.message })
   me.on('exit', code => { if (server === me && !quitting) failed(`The chess server stopped (${code}).`) })
   for (let i = 0; i < 600; i++) {

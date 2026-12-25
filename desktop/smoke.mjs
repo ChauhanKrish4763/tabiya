@@ -11,6 +11,8 @@ const profile = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP ?? '/tmp', 'tab
 const run = () => _electron.launch({ executablePath, args: [`--user-data-dir=${profile}`, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])], timeout: 90000 })
 const ready = async a => { const w = await a.firstWindow(); await w.waitForURL(/127\.0\.0\.1/, { timeout: 90000 }); return w }
 
+process.on('exit', code => { if (code) try { console.log('--- server.log\n' + fs.readFileSync(path.join(profile, 'server.log'), 'utf8')) } catch (e) { console.log(e.message) } })
+
 let app = await run(), w = await ready(app)
 await w.waitForSelector('input'); await w.screenshot({ path: 'shots/1-welcome.png' })
 const api = (m, p, b) => w.evaluate(async ([m, p, b]) => { const r = await fetch('/api' + p, { method: m, headers: { 'Content-Type': 'application/json' }, body: b && JSON.stringify(b) }); return [r.status, await r.json().catch(() => null)] }, [m, p, b])
