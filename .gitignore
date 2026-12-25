@@ -1,0 +1,18 @@
+# personal data and downloaded or generated files
+/data/
+/runtime/
+/config.toml
+/docs/reference/
+node_modules/
+.venv/
+__pycache__/
+.pytest_cache/
+/frontend/dist/
+/frontend/dist.new/
+/frontend/dist.old/
+/desktop/bundle/
+/desktop/release/
+/desktop/work/
+/desktop/shots/
+*.log
+.DS_Store

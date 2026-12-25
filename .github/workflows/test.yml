@@ -1,0 +1,17 @@
+name: Tests
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.13' }
+      - name: Set up from source, on a machine without Node.js
+        run: PATH="$(dirname "$(which python)"):/usr/bin:/bin" python run.py --setup
+      - run: backend/.venv/bin/python -m pip install -q -r backend/requirements-dev.txt
+      - run: scripts/test.sh

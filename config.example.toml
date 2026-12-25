@@ -1,0 +1,27 @@
+# Copy to config.toml and change what you need; every line is optional. Restart with: scripts/chess restart
+# Engine values here are first-run defaults. Later changes made in Settings > Server win.
+
+[server]
+host = "0.0.0.0"        # "127.0.0.1" makes it reachable from this machine only
+port = 8800
+# data_dir = "/home/me/chess/data"
+
+[auth]
+session_days = 60
+allow_guests = true
+allow_registration = true   # set to false once everyone has an account
+
+[engine]
+# path = "/path/to/stockfish"
+interactive_threads = 2     # Pi 5: two threads give 1.8x the speed of one, three give no more
+interactive_hash = 128      # MB
+background_threads = 2
+background_hash = 64
+live_max_depth = 32
+live_max_seconds = 60
+pause_temp = 76             # °C: game reviews wait above this...
+resume_temp = 70            # ...until it is back below this
+min_free_mb = 450
+
+[backup]
+keep = 14                   # daily automatic backups

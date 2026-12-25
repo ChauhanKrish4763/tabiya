@@ -1,0 +1,35 @@
+{
+  "name": "tabiya",
+  "productName": "Tabiya",
+  "version": "1.0.0",
+  "description": "Learn, practise and play chess",
+  "homepage": "https://github.com/ChauhanKrish4763/tabiya",
+  "author": { "name": "ChauhanKrish4763", "email": "114516939+ChauhanKrish4763@users.noreply.github.com" },
+  "license": "GPL-3.0-or-later",
+  "private": true,
+  "type": "commonjs",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never",
+    "smoke": "node smoke.mjs"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0",
+    "playwright-core": "1.66.1"
+  },
+  "build": {
+    "appId": "io.github.tabiya",
+    "productName": "Tabiya",
+    "artifactName": "Tabiya-${os}-${arch}.${ext}",
+    "directories": { "output": "release", "buildResources": "build" },
+    "files": ["main.js", "splash.html", "icon.png"],
+    "extraResources": [{ "from": "bundle/tabiya-server", "to": "server" }],
+    "electronLanguages": ["en", "en-US"],
+    "win": { "target": ["nsis"], "artifactName": "Tabiya-Windows-Setup.${ext}" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "deleteAppDataOnUninstall": false },
+    "mac": { "target": ["dmg"], "category": "public.app-category.board-games", "identity": "-", "hardenedRuntime": false, "gatekeeperAssess": false, "artifactName": "Tabiya-macOS-${arch}.${ext}" },
+    "linux": { "target": ["AppImage"], "category": "Game", "executableName": "tabiya", "artifactName": "Tabiya-Linux-${arch}.${ext}" }
+  }
+}

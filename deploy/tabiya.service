@@ -1,0 +1,16 @@
+[Unit]
+Description=Tabiya chess server
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+[Service]
+WorkingDirectory=@ROOT@/backend
+ExecStart=@ROOT@/backend/.venv/bin/python -m app.main
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+MemoryHigh=1500M
+MemoryMax=1900M
+NoNewPrivileges=yes
+UMask=0077

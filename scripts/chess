@@ -1,0 +1,113 @@
+#!/bin/bash
+# Manage the chess server. Run without arguments for help.
+set -euo pipefail
+ROOT=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
+PY=$ROOT/backend/.venv/bin/python
+UNIT=tabiya.service
+export PATH=$ROOT/runtime/node/bin:$PATH
+export XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-/run/user/$(id -u)}
+cfg() { (cd "$ROOT/backend" && "$PY" -c "from app import config; print(config.$1)"); }
+say() { printf '%s\n' "$*"; }
+die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
+
+start() { systemctl --user reset-failed $UNIT 2>/dev/null || true; systemctl --user restart $UNIT; } # a crash loop would otherwise block the next start
+logs() { journalctl "$@" _SYSTEMD_USER_UNIT=$UNIT + USER_UNIT=$UNIT; }
+health() { # wait up to 25 s for a healthy answer
+  local port; port=$(cfg PORT)
+  for _ in $(seq 50); do curl -fsS -m 3 "http://127.0.0.1:$port/api/health" 2>/dev/null && { echo; return 0; }; sleep .5; done
+  return 1
+}
+deps() { [ -x "$PY" ] || python3 -m venv "$ROOT/backend/.venv"; "$PY" -m pip install -q --disable-pip-version-check -r "$ROOT/backend/requirements.txt"; }
+build() { # into dist.new, swapped in only when it succeeded
+  (cd "$ROOT/frontend"
+   if [ ! -d node_modules ] || [ package-lock.json -nt node_modules/.package-lock.json ]; then npm ci --no-audit --no-fund; fi
+   npx tsc --noEmit && npx vite build --outDir dist.new --emptyOutDir --logLevel warn
+   rm -rf dist.old; [ ! -d dist ] || mv dist dist.old; mv dist.new dist; rm -rf dist.old)
+}
+backup() { (cd "$ROOT/backend" && "$PY" -c "from app import system; print(system.make_backup('$1'))"); }
+
+case "${1:-help}" in
+install)
+  [ -x "$(cfg STOCKFISH 2>/dev/null || echo "$ROOT/runtime/stockfish/stockfish/stockfish-linux-arm64-universal")" ] || die "Stockfish is missing. See README, 'Installing on a new machine'."
+  deps; [ -d "$ROOT/frontend/dist" ] || build
+  chmod 700 "$(cfg DATA)"
+  mkdir -p ~/.config/systemd/user
+  systemctl --user disable $UNIT 2>/dev/null || true # older installs started at boot
+  sed "s|@ROOT@|$ROOT|g" "$ROOT/deploy/$UNIT" > ~/.config/systemd/user/$UNIT
+  systemctl --user daemon-reload; start
+  health || { logs -n 30 --no-pager; die "the server did not become healthy"; }
+  say "Running at http://$(hostname -I | awk '{print $1}'):$(cfg PORT)" ;;
+stop) systemctl --user stop $UNIT ;;
+start|restart) start; health ;;
+status) systemctl --user status $UNIT --no-pager || true; health || true ;;
+logs) shift; logs -n 100 "$@" ;;
+backup) backup manual ;;
+backups) ls -lh "$(cfg DATA)/backups" ;;
+restore)
+  f=${2:-}; [ -f "$f" ] || f=$(cfg DATA)/backups/${2:-}
+  [ -f "$f" ] || die "usage: scripts/chess restore FILE   (see: scripts/chess backups)"
+  "$PY" - "$f" <<'P' || die "that file is not a healthy backup; nothing was changed"
+import sqlite3, sys
+c = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
+assert c.execute("PRAGMA integrity_check").fetchone()[0] == "ok" and c.execute("SELECT COUNT(*) FROM users").fetchone()
+P
+  db=$(cfg APP_DB); was=$(systemctl --user is-active $UNIT || true)
+  safe=$(backup before-restore); say "Current data saved as $safe"
+  systemctl --user stop $UNIT 2>/dev/null || true
+  cp "$f" "$db.restoring"; chmod 600 "$db.restoring"; rm -f "$db-wal" "$db-shm"; mv "$db.restoring" "$db"
+  [ "$was" != active ] || { start; health || die "the server did not start; undo with: scripts/chess restore $safe"; }
+  say "Restored $f" ;;
+update)
+  # Apply local source changes, or a newer source archive, and roll everything back if it does not come up healthy.
+  keep=$(cfg DATA)/rollback; rm -rf "$keep"; mkdir -p "$keep"
+  safe=$(backup before-update); say "Data saved as $safe"
+  [ -d "$ROOT/frontend/dist" ] && cp -a "$ROOT/frontend/dist" "$keep/dist"
+  parts=(backend/app backend/requirements.txt frontend/src frontend/public frontend/package.json frontend/package-lock.json scripts deploy)
+  undo() {
+    trap - ERR; say "Update failed. Rolling back."
+    if [ -f "$keep/code.tar" ]; then tar -C "$ROOT" -xf "$keep/code.tar"; deps; fi
+    rm -rf "$ROOT/frontend/dist"; cp -a "$keep/dist" "$ROOT/frontend/dist"
+    [ ! -f "$keep/code.tar" ] || "$ROOT/scripts/chess" restore "$safe"
+    start; health && say "The previous version is running again."; exit 1
+  }
+  if [ -n "${2:-}" ]; then
+    [ -f "$2" ] || die "no such archive: $2"
+    tar -tf "$2" | grep -Eq '(^/|(^|/)\.\.(/|$))' && die "the archive has unsafe paths"
+    tar -C "$ROOT" -cf "$keep/code.tar" "${parts[@]}"
+    trap undo ERR; tar -C "$ROOT" -xf "$2"
+  fi
+  trap undo ERR; deps; build
+  start; health; trap - ERR
+  say "Updated." ;;
+export-source) tar -C "$ROOT" --exclude=__pycache__ -czf "${2:?usage: export-source FILE.tgz}" backend/app backend/tests backend/requirements*.txt backend/pytest.ini frontend/{src,public,index.html,package.json,package-lock.json,tsconfig.json,vite.config.ts} scripts deploy docs README.md config.example.toml; say "Wrote $2" ;;
+reset-password)
+  [ -n "${2:-}" ] || die "usage: scripts/chess reset-password USERNAME"
+  (cd "$ROOT/backend" && "$PY" - "$2" <<'P'
+import secrets, sys
+from app.auth import hasher
+from app.db import db, one
+u = one("SELECT id FROM users WHERE username=? COLLATE NOCASE AND is_guest=0", sys.argv[1])
+if not u: raise SystemExit("No such account.")
+pw = secrets.token_urlsafe(9)
+db().execute("UPDATE users SET password_hash=? WHERE id=?", (hasher.hash(pw), u["id"])); db().execute("DELETE FROM sessions WHERE user_id=?", (u["id"],))
+print("Temporary password:", pw)
+P
+  ) ;;
+test) "$ROOT/scripts/test.sh" ;;
+uninstall) systemctl --user stop $UNIT; systemctl --user disable $UNIT 2>/dev/null || true; rm -f ~/.config/systemd/user/$UNIT; systemctl --user daemon-reload; say "Service removed. Your data is still in $(cfg DATA)." ;;
+*) cat <<H
+Usage: scripts/chess COMMAND
+  install            install dependencies, set up the service and start it (not at boot)
+  start|stop|restart|status
+  logs [-f]          server log
+  backup             back up accounts, games and training now
+  backups            list backups
+  restore FILE       replace current data with a backup (current data is saved first)
+  update [ARCHIVE]   rebuild and restart, rolling back if the server is not healthy
+  export-source FILE pack the source for another machine or for 'update'
+  reset-password USER
+  test               run the backend tests
+  uninstall          remove the service, keep all data
+H
+;;
+esac

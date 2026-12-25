@@ -1,0 +1,282 @@
+[
+ {
+  "id": "kq",
+  "group": "Basic checkmates",
+  "title": "Queen and king",
+  "fen": "8/8/8/4k3/8/8/8/3QK3 w - - 0 1",
+  "goal": "win",
+  "tip": "Use the queen to shrink the king's box, a knight's move away. Bring your own king up, then mate at the edge. Watch for stalemate.",
+  "verified": "tablebase",
+  "color": "w"
+ },
+ {
+  "id": "kr",
+  "group": "Basic checkmates",
+  "title": "Rook and king",
+  "fen": "8/8/8/4k3/8/8/8/4K2R w - - 0 1",
+  "goal": "win",
+  "tip": "Cut the king off with the rook. When the kings face each other, a rook check drives the enemy king back one rank.",
+  "verified": "tablebase",
+  "color": "w"
+ },
+ {
+  "id": "krr",
+  "group": "Basic checkmates",
+  "title": "Two rooks: the ladder",
+  "fen": "8/8/8/4k3/8/8/8/R3K2R w - - 0 1",
+  "goal": "win",
+  "tip": "The rooks take turns giving check on neighbouring ranks and walk the king to the edge.",
+  "verified": "tablebase",
+  "color": "w"
+ },
+ {
+  "id": "kbb",
+  "group": "Basic checkmates",
+  "title": "Two bishops",
+  "fen": "8/8/8/4k3/8/8/8/2B1KB2 w - - 0 1",
+  "goal": "win",
+  "tip": "Side by side the bishops build a wall. Your king must help to push the enemy king into a corner.",
+  "verified": "tablebase",
+  "color": "w"
+ },
+ {
+  "id": "kbn",
+  "group": "Basic checkmates",
+  "title": "Bishop and knight",
+  "fen": "8/8/8/4k3/8/8/8/4KBN1 w - - 0 1",
+  "goal": "win",
+  "tip": "The hardest basic mate: it only works in a corner of the bishop's colour. Drive the king to an edge first, then along it.",
+  "verified": "tablebase",
+  "color": "w"
+ },
+ {
+  "id": "opp1",
+  "group": "King and pawn",
+  "title": "Opposition: winning",
+  "fen": "4k3/8/4K3/4P3/8/8/8/8 w - - 0 1",
+  "goal": "win",
+  "tip": "With the king on the sixth rank ahead of its pawn, you win whoever is to move.",
+  "verified": "tablebase",
+  "color": "w"
+ },
+ {
+  "id": "opp2",
+  "group": "King and pawn",
+  "title": "Opposition: holding the draw",
+  "fen": "8/8/4k3/8/4P3/4K3/8/8 b - - 0 1",
+  "goal": "draw",
+  "tip": "Keep the kings facing each other with one square between them, and with the other side to move.",
+  "verified": "tablebase",
+  "color": "b"
+ },
+ {
+  "id": "key",
+  "group": "King and pawn",
+  "title": "Key squares",
+  "fen": "3k4/8/3K4/8/3P4/8/8/8 w - - 0 1",
+  "goal": "win",
+  "tip": "The pawn promotes if your king reaches one of the three squares two ranks ahead of it.",
+  "verified": "tablebase",
+  "color": "w"
+ },
+ {
+  "id": "keyw",
+  "group": "King and pawn",
+  "title": "Reach the key squares",
+  "fen": "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1",
+  "goal": "win",
+  "tip": "The king goes first and the pawn stays home. Saving pawn moves lets you gain the opposition later.",
+  "verified": "tablebase",
+  "color": "w"
+ },
+ {
+  "id": "rookpawn",
+  "group": "King and pawn",
+  "title": "The rook pawn",
+  "fen": "k7/8/1K6/P7/8/8/8/8 b - - 0 1",
+  "goal": "draw",
+  "tip": "With a rook's pawn the defender only has to reach the corner.",
+  "verified": "tablebase",
+  "color": "b"
+ },
+ {
+  "id": "square",
+  "group": "King and pawn",
+  "title": "The square of the pawn",
+  "fen": "8/8/8/7k/P7/8/8/K7 w - - 0 1",
+  "goal": "win",
+  "tip": "Draw a square from the pawn to its promotion rank. If the enemy king cannot step inside it, the pawn queens alone.",
+  "verified": "tablebase",
+  "color": "w"
+ },
+ {
+  "id": "outside",
+  "group": "King and pawn",
+  "title": "The outside passed pawn",
+  "fen": "8/5pk1/6p1/8/P7/6P1/5PK1/8 w - - 0 1",
+  "goal": "win",
+  "tip": "The far passed pawn drags the enemy king away, and your king eats the pawns it left behind.",
+  "verified": "tablebase",
+  "color": "w"
+ },
+ {
+  "id": "triang",
+  "group": "King and pawn",
+  "title": "Triangulation",
+  "fen": "2k5/8/p1P5/P2K4/8/8/8/8 w - - 0 1",
+  "goal": "win",
+  "tip": "Sometimes you want to lose a move. The king with more squares takes three steps to do what the other must do in two.",
+  "verified": "tablebase",
+  "color": "w"
+ },
+ {
+  "id": "breakthrough",
+  "group": "King and pawn",
+  "title": "Pawn breakthrough",
+  "fen": "8/ppp5/8/PPP5/6k1/8/8/6K1 w - - 0 1",
+  "goal": "win",
+  "tip": "Three against three can break through by force: push the middle pawn and give up two to queen the third.",
+  "verified": "engine",
+  "color": "w"
+ },
+ {
+  "id": "lucena",
+  "group": "Rook endings",
+  "title": "Lucena position",
+  "fen": "3K4/3P1k2/8/8/8/8/2r5/4R3 w - - 0 1",
+  "goal": "win",
+  "tip": "Build a bridge: check the king one file further away, then put the rook on the fourth rank to block the checks.",
+  "verified": "tablebase",
+  "color": "w"
+ },
+ {
+  "id": "philidor",
+  "group": "Rook endings",
+  "title": "Philidor position",
+  "fen": "4k3/R7/8/3KP3/8/1r6/8/8 b - - 0 1",
+  "goal": "draw",
+  "tip": "Keep your rook on the sixth rank until the pawn advances there. Then go to the far end and give checks from behind.",
+  "verified": "tablebase",
+  "color": "b"
+ },
+ {
+  "id": "vancura",
+  "group": "Rook endings",
+  "title": "Vancura defence",
+  "fen": "R7/6k1/P4r2/8/8/4K3/8/8 b - - 0 1",
+  "goal": "draw",
+  "tip": "Attack the rook's pawn from the side, so the enemy rook can never leave it with tempo.",
+  "verified": "tablebase",
+  "color": "b"
+ },
+ {
+  "id": "short",
+  "group": "Rook endings",
+  "title": "Defending from the short side",
+  "fen": "5k2/R7/4K3/4P3/8/8/8/1r6 b - - 0 1",
+  "goal": "draw",
+  "tip": "Your king goes to the short side of the pawn, and the rook gives checks from the long side.",
+  "verified": "tablebase",
+  "color": "b"
+ },
+ {
+  "id": "behind",
+  "group": "Rook endings",
+  "title": "Rook behind the passed pawn",
+  "fen": "8/5pkp/6p1/8/P7/6P1/5PKP/R2r4 w - - 0 1",
+  "goal": "win",
+  "tip": "Rooks belong behind passed pawns: your rook gains squares with each pawn move, and the defender's loses them.",
+  "verified": "engine",
+  "color": "w"
+ },
+ {
+  "id": "rvp",
+  "group": "Rook endings",
+  "title": "Rook against pawn",
+  "fen": "7K/8/8/8/2k5/1p6/8/7R b - - 0 1",
+  "goal": "draw",
+  "tip": "With the attacking king far away, one pawn supported by its king can hold a rook.",
+  "verified": "tablebase",
+  "color": "b"
+ },
+ {
+  "id": "cutoff",
+  "group": "Rook endings",
+  "title": "Cutting off the king",
+  "fen": "2r5/8/8/8/3PK1k1/8/8/5R2 w - - 0 1",
+  "goal": "win",
+  "tip": "Holding the enemy king one or more files away is often worth more than a pawn move.",
+  "verified": "tablebase",
+  "color": "w"
+ },
+ {
+  "id": "qp7",
+  "group": "Queen endings",
+  "title": "Queen against a pawn on the seventh",
+  "fen": "7Q/8/7K/8/8/8/3pk3/8 w - - 0 1",
+  "goal": "win",
+  "tip": "Give checks until the king must block its own pawn. Then bring your king one step closer, and repeat.",
+  "verified": "tablebase",
+  "color": "w"
+ },
+ {
+  "id": "qbishop",
+  "group": "Queen endings",
+  "title": "The bishop-pawn exception",
+  "fen": "8/8/8/8/7K/1Q6/2p5/1k6 b - - 0 1",
+  "goal": "draw",
+  "tip": "Against a rook's or bishop's pawn on the seventh, stalemate tricks usually save the defender when your king is far away.",
+  "verified": "tablebase",
+  "color": "b"
+ },
+ {
+  "id": "qr",
+  "group": "Queen endings",
+  "title": "Queen against rook",
+  "fen": "8/8/8/3k4/3r4/8/8/3QK3 w - - 0 1",
+  "goal": "win",
+  "tip": "Force the rook away from its king, then pick it up with a double attack.",
+  "verified": "tablebase",
+  "color": "w"
+ },
+ {
+  "id": "wrongb",
+  "group": "Minor pieces",
+  "title": "The wrong bishop",
+  "fen": "7k/8/8/6KP/8/8/8/3B4 b - - 0 1",
+  "goal": "draw",
+  "tip": "A rook's pawn with a bishop that does not control the corner cannot win: stay in the corner.",
+  "verified": "tablebase",
+  "color": "b"
+ },
+ {
+  "id": "oppb",
+  "group": "Minor pieces",
+  "title": "Opposite-coloured bishops",
+  "fen": "8/3k4/3b4/3P4/2K1P3/8/8/5B2 b - - 0 1",
+  "goal": "draw",
+  "tip": "With bishops on opposite colours the defender blocks on squares the enemy bishop can never touch.",
+  "verified": "tablebase",
+  "color": "b"
+ },
+ {
+  "id": "knightp",
+  "group": "Minor pieces",
+  "title": "Knight against a rook pawn",
+  "fen": "8/8/8/8/p7/3k4/8/N3K3 w - - 0 1",
+  "goal": "draw",
+  "tip": "Knights are clumsy against rook's pawns. Look for forks that win the time you need.",
+  "verified": "tablebase",
+  "color": "w"
+ },
+ {
+  "id": "goodb",
+  "group": "Minor pieces",
+  "title": "Bishop and pawn",
+  "fen": "8/8/4k3/8/3KP3/8/3B4/8 w - - 0 1",
+  "goal": "win",
+  "tip": "Shepherd the pawn with your king in front and use the bishop to take away the blocking squares.",
+  "verified": "tablebase",
+  "color": "w"
+ }
+]
