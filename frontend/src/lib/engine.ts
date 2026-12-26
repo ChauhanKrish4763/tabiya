@@ -1,8 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Score, Variant } from './chess'
+import { turnOf, winPct, type Score, type Variant } from './chess'
 import { send, useConn, useMsg } from './socket'
 
 export type Eval = { fen: string; depth: number; lines: Score[]; nps: number; done: boolean; error?: string; over?: boolean; cached?: boolean }
+/**
+ * Moves worth an arrow: the best one, and the second only if it is safe too. Safe means that it gives away almost none of the winning
+ * chances (under 5 points, what a review still calls good) and does not leave the player losing. Very shallow searches are not trusted.
+ */
+export function goodMoves(ev: Eval): string[] {
+  const [best, second] = ev.lines, mine = (s: Score) => (turnOf(ev.fen) === 'w' ? winPct(s) : 100 - winPct(s))
+  if (!best?.pv[0]) return []
+  const safe = second?.pv[0] && ev.depth >= 10 && mine(best) - mine(second) < 5 && mine(second) >= 35
+  return safe ? [best.pv[0], second.pv[0]] : [best.pv[0]]
+}
 let seq = 0
 /** Live analysis of one position. The server runs one search per tab and cancels the previous one. */
 export function useEngine(fen: string, variant: Variant, on: boolean, multipv = 1) {

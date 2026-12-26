@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { dests as legalDests, needsPromotion, pieces as parsePieces, position, status, toUci, turnOf, type Color, type PieceAt, type Variant } from '../lib/chess'
 import { useStore } from '../lib/store'
+import { soon } from '../lib/images'
 import { boardOf } from '../lib/themes'
 import type { Brush, Shape } from '../lib/tree'
 import { AnnotationLayer, GuideLayer, HintLayer, PlayedMoveLayer } from './Arrows'
@@ -166,7 +167,8 @@ export function Board(props: BoardProps) {
 
   const xy = (sq: string) => { const f = FILES.indexOf(sq[0]), r = +sq[1] - 1; return white ? [f, 7 - r] : [7 - f, r] }
   const place = (sq: string) => { const [x, y] = xy(sq); return { transform: `translate(${x * 100}%, ${y * 100}%)` } }
-  const Sq = ({ sq, cls }: { sq: string; cls: string }) => <div className={`sq ${cls}`} data-sq={sq} style={place(sq)} />
+  // A function, not a component: a component made here would be a new type on every render, and its animations would start again.
+  const square = (key: string, sq: string, cls: string) => <div key={key} className={`sq ${cls}`} data-sq={sq} style={place(sq)} />
   const lm: [string, string] | null = lastMove ? [lastMove.slice(0, 2), lastMove.slice(2, 4)] : null
   const bg = theme.img ? { backgroundImage: `url(${theme.img})` } : { ['--sq-light' as string]: theme.light, ['--sq-dark' as string]: theme.dark }
   const targets = sel && prefs.showDests ? dests.get(sel) ?? [] : []
@@ -176,12 +178,12 @@ export function Board(props: BoardProps) {
       <div ref={root} className={`board ${theme.img ? '' : 'flat'} ${white ? '' : 'flipped'} ${drag?.moved ? 'dragging' : ''} ${mayMove || canPre ? 'live' : ''}`} style={bg}
         onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { setDrag(null); setDraft(null); setOver(null) }}
         onContextMenu={e => e.preventDefault()} role="application" aria-label={`Chess board, ${turn === 'w' ? 'White' : 'Black'} to move`} data-fen={fen}>
-        {lm && lm.map((s, i) => <Sq key={'lm' + i} sq={s} cls="last" />)}
-        {premove && premove.map((s, i) => <Sq key={'pm' + i} sq={s} cls="premove" />)}
-        {Object.entries(marks).map(([s, c]) => <Sq key={'mk' + s} sq={s} cls={`mark ${c}`} />)}
-        {st.check && <Sq sq={st.check} cls={st.mate ? 'check mate' : 'check'} />}
-        {sel && <Sq sq={sel} cls="selected" />}
-        {drag?.moved && over && <Sq sq={over} cls="over" />}
+        {lm && lm.map((s, i) => square('lm' + i, s, 'last'))}
+        {premove && premove.map((s, i) => square('pm' + i, s, 'premove'))}
+        {Object.entries(marks).map(([s, c]) => square('mk' + s, s, `mark ${c}`))}
+        {st.check && square('check', st.check, st.mate ? 'check mate' : 'check')}
+        {sel && square('sel', sel, 'selected')}
+        {drag?.moved && over && square('over', over, 'over')}
         {!plain && prefs.playedArrow && prefs.arrowUnder && <PlayedMoveLayer move={lm} white={white} under />}
         {!blind && list.map(p => {
           const dragging = drag?.moved && drag.sq === p.sq
@@ -190,7 +192,7 @@ export function Board(props: BoardProps) {
             : { ...place(p.sq), ...(dropped.current === p.sq ? { transition: 'none' } : {}) }
           return <div key={p.id} className={`piece${dragging ? ' held' : ''}`} data-piece={p.color + p.role} data-at={p.sq} style={style}><img src={`/pieces/${prefs.pieces}/${p.color}${p.role}.svg`} alt="" draggable={false} /></div>
         })}
-        {targets.map(t => <Sq key={'d' + t} sq={t} cls={at(t) ? 'dest take' : 'dest'} />)}
+        {targets.map(t => square('d' + t, t, at(t) ? 'dest take' : 'dest'))}
         {!plain && prefs.playedArrow && !prefs.arrowUnder && <PlayedMoveLayer move={lm} white={white} under={false} />}
         {hints.length > 0 && <HintLayer moves={hints} white={white} />}
         {guides.length > 0 && <GuideLayer key={fen} shapes={guides} white={white} />}
@@ -222,15 +224,20 @@ function Coords({ white }: { white: boolean }) {
   </>
 }
 
+/** Fetches the picture of the board, if it has one, so that a board shown next has it at once. */
+export async function loadBoardImage() {
+  const { prefs } = useStore.getState(), src = boardOf(prefs.board, prefs.custom).img
+  if (src) { const i = new Image(); i.src = src; await soon([i]) }
+}
 /** A small static board for lists and previews. */
-export function MiniBoard({ fen, orientation = 'w', lastMove, theme: override, pieces: set }: { fen: string; orientation?: Color; lastMove?: string | null; theme?: string; pieces?: string }) {
+export function MiniBoard({ fen, orientation = 'w', lastMove, theme: override, pieces: set, eager }: { /** Load the pieces even while the board is hidden. */ eager?: boolean; fen: string; orientation?: Color; lastMove?: string | null; theme?: string; pieces?: string }) {
   const prefs = useStore(s => s.prefs)
   const theme = boardOf(override ?? prefs.board, prefs.custom), white = orientation === 'w'
   const place = (sq: string) => { const f = FILES.indexOf(sq[0]), r = +sq[1] - 1; return { transform: `translate(${(white ? f : 7 - f) * 100}%, ${(white ? 7 - r : r) * 100}%)` } }
   return (
     <div className={`board mini ${theme.img ? '' : 'flat'}`} style={{ ['--sq-light' as string]: theme.light, ['--sq-dark' as string]: theme.dark, ...(theme.img ? { backgroundImage: `url(${theme.img})` } : {}) }} aria-hidden>
       {lastMove && [lastMove.slice(0, 2), lastMove.slice(2, 4)].map(s => <div key={s} className="sq last" style={place(s)} />)}
-      {parsePieces(fen).map(p => <div key={p.sq} className="piece" style={place(p.sq)}><img src={`/pieces/${set ?? prefs.pieces}/${p.color}${p.role}.svg`} alt="" loading="lazy" /></div>)}
+      {parsePieces(fen).map(p => <div key={p.sq} className="piece" style={place(p.sq)}><img src={`/pieces/${set ?? prefs.pieces}/${p.color}${p.role}.svg`} alt="" loading={eager ? 'eager' : 'lazy'} /></div>)}
     </div>
   )
 }

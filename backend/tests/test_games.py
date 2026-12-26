@@ -77,6 +77,7 @@ def test_review_end_to_end(user):
             break
         time.sleep(.25)
     assert r["status"] == "done", r
+    assert all("rating" in p for p in r["summary"]["players"].values())
     m = {x["ply"]: x for x in r["moves"]}
     assert m[6]["cls"] == "blunder" and "allowed:mate" in m[6]["motifs"]
     assert "Qxf7" in " ".join(t["text"] for t in m[6]["detail"]["explain"]["beginner"])

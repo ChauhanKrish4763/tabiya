@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import statistics
 
 import chess
@@ -69,6 +70,29 @@ def game_accuracy(wins: list[float], accs: list[tuple[int, float]], color: int) 
     weighted = sum(w * a for w, (_, a) in zip(weights, mine)) / sum(weights)
     harmonic = len(mine) / sum(1 / max(1, a) for _, a in mine)
     return round((weighted + harmonic) / 2, 1)
+
+
+# Typical loss (see `game_rating`) by rating, from 35,000 sides of evaluated Lichess games: rapid and slower up to 2500. Above, broadcasts
+# of over-the-board games, whose players' ratings are about 200 to 250 lower than their Lichess ones.
+PLAYED_LIKE = [(5.5, 500), (4.86, 700), (4.09, 900), (3.23, 1100), (2.85, 1300), (2.59, 1500), (2.24, 1700), (1.95, 1900), (1.6, 2100),
+               (1.28, 2300), (1.05, 2500), (.63, 2700), (.35, 2950)]
+# How much of that loss our own, shorter searches find in the same games. Measured on 24 sides for quick reviews, on only 4 for standard ones.
+FOUND = {"quick": .8, "standard": .95, "deep": 1.0}
+
+
+def game_rating(moves: list[dict], color: str, level: str = "standard") -> int | None:
+    """The rating at which a typical game loses as much winning chances as this one did.
+
+    Counts only moves made while the game was still open, because every move looks perfect in a decided position. The square root keeps one
+    blunder from outweighing everything else; of the measures tried, this one follows real ratings best. Still, one game is a rough guide.
+    """
+    lost = [m["win_loss"] for m in moves if m["color"] == color and 10 < m["win_before"] < 90]
+    if len(lost) < 8:
+        return None
+    x = statistics.fmean(map(math.sqrt, lost)) ** 2 / FOUND.get(level, 1.0)
+    (x1, r1), (x2, r2) = next((p for p in zip(PLAYED_LIKE, PLAYED_LIKE[1:]) if x >= p[1][0]), PLAYED_LIKE[-2:])
+    r = r1 + (x1 - x) / (x1 - x2) * (r2 - r1)
+    return int(round(max(300, min(3000, r)) / 50) * 50)
 
 
 def _mean(xs):

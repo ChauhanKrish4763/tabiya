@@ -149,17 +149,18 @@ function Quiz({ s, miss, done }: Props<'quiz'>) {
 
 const NAMES: Record<string, string> = { mateIn1: 'Mate in one', mateIn2: 'Mate in two', mateIn3: 'Mate in three', hangingPiece: 'Something is loose', defensiveMove: 'Defend', fork: 'Find the fork', pin: 'Use a pin', skewer: 'Skewer', backRankMate: 'Back rank', discoveredAttack: 'Discovered attack', doubleCheck: 'Double check', capturingDefender: 'Remove the defender', deflection: 'Deflection', attraction: 'Lure a piece', smotheredMate: 'Smothered mate', intermezzo: 'In-between move', pawnEndgame: 'Pawn endgame', rookEndgame: 'Rook endgame', bishopEndgame: 'Bishop endgame', kingsideAttack: 'Attack the king', exposedKing: 'The king is exposed', quietMove: 'A quiet move', sacrifice: 'Sacrifice', clearance: 'Clear the way', zugzwang: 'Zugzwang', mix: 'Find the best move' }
 function Puzzle({ s, miss, done }: Props<'puzzle'>) {
-  const [hint, setHint] = useState(false), [why, setWhy] = useState<any>(null), [note, setNote] = useState(''), [say] = useState(praise), t0 = useRef(performance.now()), hinted = useRef(false)
+  const [hint, setHint] = useState(0), [why, setWhy] = useState<any>(null), [note, setNote] = useState(''), [say] = useState(praise), t0 = useRef(performance.now()), hinted = useRef(false)
   const v = useSolver(s, ok => { if (!ok) miss(); if (!s.card) post(`/training/puzzles/${s.id}/answer`, { correct: ok, hint: hinted.current, ms: Math.round(performance.now() - t0.current), mode: 'lesson' }).catch(() => {}) })
-  const over = v.phase === 'solved' || (v.phase === 'failed' && !v.wrong)
+  const over = v.over
   useEffect(() => { if (over) get(`/training/puzzles/${s.id}/explain`).then(setWhy).catch(() => {}) }, [over])
-  useEffect(() => { setNote(''); if (v.wrong) post('/learn/judge', { fen: v.fen, uci: v.wrong }).then(r => setNote(r.good ? 'Playable, but there is something much stronger.' : r.text)).catch(() => {}) }, [v.wrong])
+  useEffect(() => { setNote(''); if (v.wrong) post('/learn/judge', { fen: v.fen, uci: v.wrong }).then(r => setNote(r.good ? 'Playable, but there is something much stronger.' : r.text)).catch(() => {}) }, [v.wrong, v.tries])
+  const key = <Button size="lg" disabled={hint === v.n} onClick={() => { setHint(v.n); hinted.current = true }}><Lightbulb size={19} strokeWidth={2.4} />Hint</Button>
   const target = s.moves[v.n], me = v.side === 'w' ? 'White' : 'Black'
   return <Frame mood={v.phase === 'solved' ? 'cheer' : v.wrong ? 'sad' : 'idle'}
-    board={{ fen: v.fen, orientation: v.side, movable: v.phase === 'ask' ? v.side : null, onMove: v.onMove, lastMove: v.last, marks: { ...(hint && v.phase === 'ask' && target ? { [target.slice(0, 2)]: 'hint' } : {}), ...(v.wrong ? { [v.wrong.slice(2, 4)]: 'bad' } : {}) } }}
+    board={{ fen: v.fen, orientation: v.side, movable: v.phase === 'ask' ? v.side : null, onMove: v.onMove, lastMove: v.last, marks: { ...(hint === v.n && v.phase === 'ask' && target ? { [target.slice(0, 2)]: 'hint' } : {}), ...(v.flash ? { [v.flash.slice(2, 4)]: 'bad' } : {}) } }}
     foot={over ? { state: v.phase === 'solved' ? 'right' : 'also', title: v.phase === 'solved' ? say : 'Here is the solution', text: why && <><p>{why.steps.slice(0, 2).map((x: any) => x.text).join(' ')}</p><p>{why.result}</p></>, label: 'Continue', go: done }
-      : v.wrong ? { state: 'wrong', title: 'Not that move', text: <p>{note || 'Look again.'}</p>, label: 'Try again', go: v.retry, extra: <Button size="lg" onClick={v.showAll}>Show me</Button> }
-      : { title: `${me} to move`, extra: v.phase === 'ask' ? <Button size="lg" disabled={hint} onClick={() => { setHint(true); hinted.current = true }}><Lightbulb size={19} strokeWidth={2.4} />Hint</Button> : undefined }}>
+      : v.wrong ? { state: 'wrong', title: 'Not that move', text: <p>{note || 'Look again, it is still your move.'}</p>, extra: <>{key}<Button size="lg" onClick={v.solution}>View solution</Button></> }
+      : v.phase === 'showing' ? { title: 'Watch the solution' } : { title: `${me} to move`, extra: v.phase === 'ask' ? key : undefined }}>
     <h2>{NAMES[s.theme ?? ''] ?? 'Find the best move'}</h2><p>{s.text || 'From a real game. Every move of the answer is forced.'}</p><p className="muted small">Puzzle rating {s.rating}</p></Frame>
 }
 

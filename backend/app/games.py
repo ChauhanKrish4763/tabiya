@@ -16,7 +16,7 @@ from .auth import current_user
 from .chessutil import START, make_board, outcome_of, replay, tc_category, zkey
 from .db import db, dicts, now, one, tx
 from .xp import award
-from .openings import identify
+from .openings import book_move, identify
 from .pacing import DEFAULT_SPEED, MAX_SPEED, think_time
 
 router = APIRouter(prefix="/api/games")
@@ -206,7 +206,9 @@ async def engine_move(gid: str, body: State, user=Depends(current_user)):
     extra = json.loads(g["extra"])
     try:
         # The browser shows the move once `think` seconds have passed since it asked.
-        return {"uci": await engine.manager.play(board, g["engine_elo"], extra.get("depth")),
+        recent = [r["moves"] for r in dicts("""SELECT g.moves FROM games g JOIN game_players p ON p.game_id=g.id WHERE p.user_id=? AND p.color=? AND g.kind='engine'
+            AND g.initial_fen=? AND g.id<>? ORDER BY g.played_at DESC LIMIT 12""", user["id"], g["my"], g["initial_fen"], gid)]
+        return {"uci": book_move(board, g["engine_elo"], recent) or await engine.manager.play(board, g["engine_elo"], extra.get("depth")),
                 "think": think_time(board, extra.get("speed", DEFAULT_SPEED))}
     except Exception as e:
         raise HTTPException(503, "Stockfish did not answer. Try again in a moment.") from e
@@ -403,6 +405,9 @@ def review_out(gid: str) -> dict:
         d["position"] = one("SELECT COUNT(*) n FROM reviews WHERE status IN ('queued','running') AND created_at<?", d["created_at"])["n"]
     d["moves"] = [{**m, "motifs": json.loads(m["motifs"]), "detail": json.loads(m["detail"])}
                   for m in dicts("SELECT * FROM review_moves WHERE game_id=? ORDER BY ply", gid)] if d["summary"] else []
+    if d["summary"]:      # worked out here, so that earlier reviews have it too
+        for c in "wb":
+            d["summary"]["players"][c]["rating"] = review.game_rating(d["moves"], c, d["level"])
     return d
 
 

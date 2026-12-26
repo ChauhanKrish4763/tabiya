@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { soon } from '../lib/images'
 import { useToast } from '../lib/store'
 
 export const Button = ({ kind = 'plain', size, className = '', ...p }: React.ButtonHTMLAttributes<HTMLButtonElement> & { kind?: 'primary' | 'plain' | 'ghost' | 'danger' | 'go'; size?: 'sm' | 'lg' }) =>
@@ -21,9 +22,14 @@ export const Card = ({ title, children, to, className = '', actions }: { title?:
   const body = <>{title && <div className="card-head"><h2>{title}</h2>{actions}</div>}{children}</>
   return to ? <Link to={to} className={`card link ${className}`}>{body}</Link> : <section className={`card ${className}`}>{body}</section>
 }
-export function Dialog({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+export function Dialog({ title, onClose, children, wide, whole }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; /** Open only once the pictures inside are ready. */ whole?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); return () => d.close() }, [])
+  useEffect(() => {
+    const d = ref.current!, open = () => { if (live && !d.open) d.showModal() }
+    let live = true
+    if (whole) void soon([...d.querySelectorAll('img')]).then(open); else open()
+    return () => { live = false; d.close() }
+  }, [])
   return <dialog ref={ref} className={wide ? 'wide' : ''} onCancel={e => { e.preventDefault(); onClose() }} onClick={e => { if (e.target === ref.current) onClose() }}>
     <div className="dlg"><header><h2>{title}</h2><IconBtn label="Close" onClick={onClose}><X size={18} /></IconBtn></header>{children}</div>
   </dialog>

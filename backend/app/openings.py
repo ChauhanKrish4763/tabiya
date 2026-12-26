@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import json
+import math
+import random
 from functools import lru_cache
 
 import chess
@@ -55,6 +57,39 @@ def identify(initial_fen: str, moves: list[str]) -> tuple[str | None, str | None
         b.push(chess.Move.from_uci(u))
         found = lookup(b) or found
     return found
+
+
+BOOK_BELOW = 2000   # stronger bots find sound openings on their own
+
+
+def book_move(board: chess.Board, elo: int, recent: list[str] = (), rng=random) -> str | None:
+    """An opening move for a weaker bot, as masters and good club players choose it, or None to let the engine think.
+
+    Popular moves are likelier, but less so than in real life, and a move the bot chose in `recent` games (their moves,
+    space-separated) after the same start is much less likely, so that openings rarely repeat. The weaker the bot, the sooner it is on its own.
+    """
+    con, own = _con(), board.ply() // 2
+    if not con or board.chess960 or elo >= BOOK_BELOW or own >= 4 + (elo - 400) / 1600 * 5 + rng.random():
+        return None
+    for srcs, share in (("0,3,4", .01 if own == 0 else .05), ("1,2", .1)):      # lines rare among strong players: what the others play
+        rows = con.execute(f"SELECT uci,SUM(w+d+b) n FROM moves WHERE key=? AND src IN ({srcs}) GROUP BY uci", (zkey(board),)).fetchall()
+        total = sum(r["n"] for r in rows)
+        rows = [r for r in rows if r["n"] >= max(15, total * share) and _legal(board, r["uci"])]
+        if rows:
+            break
+    else:
+        return None
+    line = [m.uci() for m in board.move_stack]
+    before = [g[len(line)] for g in (x.split() for x in recent) if len(g) > len(line) and g[:len(line)] == line]
+    weights = [math.sqrt(r["n"]) * .3 ** before.count(r["uci"]) for r in rows]
+    return rng.choices([r["uci"] for r in rows], weights)[0]
+
+
+def _legal(board: chess.Board, uci: str) -> bool:
+    try:
+        return bool(board.parse_uci(uci))
+    except ValueError:
+        return False
 
 
 @router.get("/explore")

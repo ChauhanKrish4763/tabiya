@@ -33,7 +33,7 @@ export async function copy(text: string): Promise<boolean> {
   try { await navigator.clipboard.writeText(text); return true } catch { /* fall through */ }
   const t = document.createElement('textarea')
   t.value = text; t.style.position = 'fixed'; t.style.opacity = '0'
-  document.body.append(t); t.select()
+  ;(document.querySelector('dialog[open]') ?? document.body).append(t); t.select() // the page behind an open dialog cannot be focused
   const ok = document.execCommand('copy')
   t.remove()
   return ok

@@ -150,7 +150,7 @@ def export(body: PgnBody, user=Depends(current_user)):
 @router.post("/pgn/parse")
 def parse(body: PgnText, user=Depends(current_user)):
     """Open a PGN on the analysis board without storing it. Several games are merged only if they share a start."""
-    games = [g for g, err in pgn_io.read_games(body.pgn, 200) if g]
+    games = [g for g, err in pgn_io.read_games(body.pgn, 200, positions=True) if g]
     if not games:
         raise HTTPException(422, "No playable games were found in that PGN.")
     return [{**g, "tree": g["tree"] or pgn_io.line_tree(g["moves"], g["initial_fen"], g["variant"])} for g in games]

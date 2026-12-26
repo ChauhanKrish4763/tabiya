@@ -23,7 +23,7 @@ export function Strip({ p, color, fen, start }: { p: PlayerInfo; color: Color; f
 }
 
 /** Board column with evaluation bar, players and tools, beside a panel. */
-export function Stage({ board, white, black, score, showEval, side, start, onFlip, tools, banner }: { board: BoardProps; white?: PlayerInfo; black?: PlayerInfo; score?: Score | null; showEval?: boolean; side: ReactNode; start?: string; onFlip?: () => void; tools?: ReactNode; banner?: ReactNode }) {
+export function Stage({ board, white, black, score, showEval, side, start, onFlip, tools, banner, dim }: { board: BoardProps; /** The board shows something other than the game itself. */ dim?: boolean; white?: PlayerInfo; black?: PlayerInfo; score?: Score | null; showEval?: boolean; side: ReactNode; start?: string; onFlip?: () => void; tools?: ReactNode; banner?: ReactNode }) {
   const [brush, setBrush] = useState<Brush>('green'), [draw, setDraw] = useState(false), [look, setLook] = useState(false)
   const evalSide = useStore(s => s.prefs.evalSide)
   const o = board.orientation ?? 'w', top: Color = o === 'w' ? 'b' : 'w', info = { w: white, b: black }
@@ -31,7 +31,7 @@ export function Stage({ board, white, black, score, showEval, side, start, onFli
     <div className="stage">
       <div className="board-col">
         {info[top] && <Strip p={info[top]!} color={top} fen={board.fen} start={start} />}
-        <div className={`board-row ${evalSide}`}>{showEval && <EvalBar score={score ?? null} orientation={o} />}<Board {...board} brush={brush} drawMode={draw} /></div>
+        <div className={`board-row ${evalSide}${dim ? ' exploring' : ''}`}>{showEval && <EvalBar score={score ?? null} orientation={o} />}<Board {...board} brush={brush} drawMode={draw} /></div>
         {info[o] && <Strip p={info[o]!} color={o} fen={board.fen} start={start} />}
         <div className="board-tools">
           {board.onShapes && <>

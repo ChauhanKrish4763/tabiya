@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { FolderPick } from '../components/FolderPick'
 import { Explorer } from '../components/Explorer'
 import { MoveTree, NavButtons, useKeys } from '../components/analysis'
 import { WDL } from '../components/charts'
@@ -60,7 +61,7 @@ function Repertoires() {
       <div className="card-head"><h3><i className={`swatch ${r.color}`} /><Link to={`/study/${r.id}`}>{r.title}</Link></h3><span className="muted">{r.size} moves, {r.cards?.mastered ?? 0} of {r.cards?.total ?? 0} mastered, {r.cards?.due ?? 0} due</span></div>
       <div className="btn-row"><Button size="sm" onClick={() => nav(`/openings/drill?study=${r.id}`)}>Practise all</Button><Button size="sm" onClick={() => nav(`/study/${r.id}`)}>Edit</Button><Button size="sm" onClick={() => get(`/studies/${r.id}/deviations`).then(d => setDev({ ...d, r })).catch(fail)}>Compare with my games</Button>
         {kill === r.id ? <><Button size="sm" kind="danger" onClick={() => del(`/studies/${r.id}`).then(load).catch(fail)}>Delete for good</Button><Button size="sm" onClick={() => setKill(null)}>Keep</Button></> : <Button size="sm" onClick={() => setKill(r.id)}>Delete</Button>}</div></Card>)}</section>)}
-    {open && <Dialog title="New repertoire" onClose={() => setOpen(false)}><div className="stack"><Field label="Title"><input autoFocus value={title} maxLength={120} placeholder="e.g. Italian Game" onChange={e => setTitle(e.target.value)} /></Field><Field label="Folder" hint="Optional"><input value={folder} maxLength={60} onChange={e => setFolder(e.target.value)} /></Field><Field label="You play"><Segmented label="You play" value={color} onChange={setColor} options={[['w', 'White'], ['b', 'Black']]} /></Field>
+    {open && <Dialog title="New repertoire" onClose={() => setOpen(false)}><div className="stack"><Field label="Title"><input autoFocus value={title} maxLength={120} placeholder="e.g. Italian Game" onChange={e => setTitle(e.target.value)} /></Field><FolderPick value={folder} onChange={setFolder} /><Field label="You play"><Segmented label="You play" value={color} onChange={setColor} options={[['w', 'White'], ['b', 'Black']]} /></Field>
       <Button kind="primary" disabled={!title.trim()} onClick={() => post('/studies', { kind: 'repertoire', title: title.trim(), folder, color, tree: { k: [] } }).then(s => nav(`/study/${s.id}`)).catch(fail)}>Create</Button></div></Dialog>}
     {dev && <Dialog title={`${dev.r.title} in your games`} wide onClose={() => setDev(null)}><div className="stack">
       {dev.games ? <><p>You followed this repertoire in {dev.games} games.</p><WDL w={dev.score[0]} d={dev.score[1]} l={dev.score[2]} /></> : <p>None of your {dev.r.color === 'w' ? 'White' : 'Black'} games followed this repertoire yet.</p>}

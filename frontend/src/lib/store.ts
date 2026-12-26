@@ -44,7 +44,7 @@ export const useStore = create<S>((set, getState) => ({
     if (getState().user) saveTimer = window.setTimeout(() => put('/auth/prefs', prefs).catch(() => {}), 500)
   },
   enter: user => { const prefs = { ...DEFAULTS, theme: (localStorage.getItem('theme') as Prefs['theme']) ?? DEFAULTS.theme, ...user.prefs }; localStorage.setItem('theme', prefs.theme); apply(prefs); set({ user, prefs, ready: true }); connect() },
-  logout: async () => { await post('/auth/logout').catch(() => {}); disconnect(); sessionStorage.removeItem('analysis-draft'); set({ user: null }) },
+  logout: async () => { await post('/auth/logout').catch(() => {}); disconnect(); Object.keys(sessionStorage).filter(k => k.startsWith('analysis-draft')).forEach(k => sessionStorage.removeItem(k)); set({ user: null }) },
   load: async () => {
     apply({ ...DEFAULTS, theme: (localStorage.getItem('theme') as Prefs['theme']) ?? 'system' })
     try { getState().enter(await get<User>('/auth/me')) } catch { set({ ready: true, user: null }) }

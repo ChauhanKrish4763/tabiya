@@ -125,8 +125,8 @@ def _when(h) -> float | None:
         return dt.datetime(y, 1, 1, tzinfo=dt.timezone.utc).timestamp() if y and y > 1 else None
 
 
-def read_games(text: str, limit: int = 5000):
-    """Yield (game dict | None, error | None) for each game in a PGN."""
+def read_games(text: str, limit: int = 5000, positions: bool = False):
+    """Yield (game dict | None, error | None) for each game in a PGN. `positions`: also accept a position without moves."""
     handle = io.StringIO(text.lstrip("\ufeff"))
     for _ in range(limit):
         try:
@@ -142,7 +142,7 @@ def read_games(text: str, limit: int = 5000):
             yield None, f"{h.get('White')} vs {h.get('Black')}: the variant {h.get('Variant')} is not supported"
             continue
         moves = [m.uci() for m in g.mainline_moves()]
-        if not moves:
+        if not moves and not (positions and ("FEN" in h or g.comments or h.get("Event", "?") != "?")):
             yield None, f"{h.get('White', '?')} vs {h.get('Black', '?')}: no moves" + (f" ({g.errors[0]})" if g.errors else "")
             continue
         board = g.board()

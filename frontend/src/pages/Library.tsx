@@ -1,9 +1,14 @@
+import { ExternalLink } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { MiniBoard } from '../board/Board'
+import { MiniBoard, loadBoardImage } from '../board/Board'
+import { NavButtons } from '../components/analysis'
 import { Button, Dialog, Empty, Field, Loading, Page, Pager, Segmented, tcText, when, groupBy } from '../components/ui'
 import { del, get, post, qs } from '../lib/api'
+import { START, lineText } from '../lib/chess'
+import { copyPgn, downloadPgn } from '../lib/notation'
 import { fail, toast, useStore } from '../lib/store'
+import { fenAt, nodeAt, tail } from '../lib/tree'
 
 export function ResultTag({ g }: { g: any }) {
   const mine = g.my_color === 'w' || g.my_color === 'b', r = g.result === '1/2-1/2' ? 'd' : g.result === '*' ? 'x' : !mine ? 'n' : (g.result === '1-0') === (g.my_color === 'w') ? 'w' : 'l'
@@ -46,11 +51,23 @@ function ImportDialog({ onClose, done }: { onClose: () => void; done: () => void
     <Button kind="primary" disabled={busy || (src === 'pgn' ? !text.trim() : name.trim().length < 2)} onClick={() => void go()}>{busy ? 'Importing…' : 'Import'}</Button></>}</div></Dialog>
 }
 function Studies() {
-  const [list, setList] = useState<any[] | null>(null), [kill, setKill] = useState<number | null>(null), load = () => get('/studies').then((l: any[]) => setList(l.filter(s => s.kind !== 'repertoire'))).catch(fail)
+  const [list, setList] = useState<any[] | null>(null), [kill, setKill] = useState<number | null>(null), [show, setShow] = useState<number | null>(null), load = () => get('/studies').then((l: any[]) => setList(l.filter(s => s.kind !== 'repertoire'))).catch(fail)
   useEffect(() => { void load() }, [])
   if (!list) return <Loading />
   if (!list.length) return <Empty title="No saved studies"><p>Save an analysis or a position from the analysis board to keep it here.</p><Link className="btn primary" to="/analysis">Open the analysis board</Link></Empty>
-  return <>{groupBy(list, s => s.folder || 'Unsorted').map(([f, xs]) => <section key={f}><h2>{f}</h2><div className="endgames">{xs!.map(s => <div key={s.id} className="card"><Link to={`/study/${s.id}`}><MiniBoard fen={s.fen} /><b>{s.title}</b></Link><small>{s.kind === 'position' ? 'Position' : `${s.size} moves`}, {when(s.updated_at)}</small>{kill === s.id ? <div className="btn-row"><Button size="sm" kind="danger" onClick={() => del(`/studies/${s.id}`).then(load).catch(fail)}>Delete for good</Button><Button size="sm" onClick={() => setKill(null)}>Keep</Button></div> : <button type="button" className="textlink" onClick={() => setKill(s.id)}>Delete</button>}</div>)}</div></section>)}</>
+  return <>{show !== null && <StudyDialog key={show} id={show} onClose={() => setShow(null)} />}{groupBy(list, s => s.folder || 'Unsorted').map(([f, xs]) => <section key={f}><h2>{f}</h2><div className="endgames">{xs!.map(s => <div key={s.id} className="card"><Link to={`/study/${s.id}`} onClick={e => { if (!e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); setShow(s.id) } }}><MiniBoard fen={s.fen} /><b>{s.title}</b></Link><small>{s.size || s.kind !== 'position' ? `${s.size} moves` : 'Position'}, {when(s.updated_at)}</small>{kill === s.id ? <div className="btn-row"><Button size="sm" kind="danger" onClick={() => del(`/studies/${s.id}`).then(load).catch(fail)}>Delete for good</Button><Button size="sm" onClick={() => setKill(null)}>Keep</Button></div> : <button type="button" className="textlink" onClick={() => setKill(s.id)}>Delete</button>}</div>)}</div></section>)}</>
+}
+/** A look at a saved study before opening it. A study of a set-up position starts there; one of a whole game shows how it ended. */
+function StudyDialog({ id, onClose }: { id: number; onClose: () => void }) {
+  const [s, setS] = useState<any>(null), [ply, setPly] = useState(0)
+  useEffect(() => { let live = true; Promise.all([get(`/studies/${id}`), loadBoardImage()]).then(([x]) => { if (live) { setS(x); setPly(x.tree.fen ? 0 : tail(x.tree, []).length) } }).catch(e => { if (live) { fail(e); onClose() } }); return () => { live = false } }, [id])
+  if (!s) return null // the dialog opens once, with everything in it
+  const start = s.tree.fen ?? START, line = tail(s.tree, []), path = line.slice(0, ply), comment = nodeAt(s.tree, path)?.c, doc = { tree: s.tree, fen: start, variant: s.tree.variant, title: s.title }
+  return <Dialog whole title={s.title} onClose={onClose}><div className="stack study-look">
+    <MiniBoard eager fen={fenAt(start, path)} orientation={s.color ?? (start.split(' ')[1] === 'b' ? 'b' : 'w')} lastMove={path.at(-1)} />
+    {line.length > 0 && <NavButtons onFirst={() => setPly(0)} onPrev={() => setPly(Math.max(0, ply - 1))} onNext={() => setPly(Math.min(line.length, ply + 1))} onLast={() => setPly(line.length)}><span className="muted">{ply ? lineText(fenAt(start, path.slice(0, -1)), path.slice(-1)) : 'Start'}</span></NavButtons>}
+    {comment && <p>{comment}</p>}{s.note && <p className="muted">{s.note}</p>}
+    <div className="btn-row"><Link className="btn primary" to={`/study/${s.id}${ply ? `?ply=${ply}` : ''}`}>Analyse <ExternalLink size={17} /></Link><Button onClick={() => void copyPgn(doc).catch(fail)}>Copy PGN</Button><Button onClick={() => void downloadPgn(doc).catch(fail)}>Export PGN</Button></div></div></Dialog>
 }
 function Masters() {
   const [q, setQ] = useState(''), [famous, setFamous] = useState(true), [page, setPage] = useState(0), [d, setD] = useState<any>(null)
