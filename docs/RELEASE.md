@@ -1,5 +1,15 @@
 Tabiya is a friendly chess school: 61 lessons, 12 opening courses, about 690,000 puzzles, endgames and analysis with Stockfish 19.
 
+**New in 1.1**
+
+- **Game reviews:** play your own moves from any position and see what Stockfish thinks, and see what rating you played like.
+- **Analysis:** Save and Save as, import an analysis, open saved studies, copy PGN, and folders to choose from. The second arrow appears only for a move that is safe too.
+- **Puzzles:** after a wrong move you simply go on; Hint marks the piece and View solution plays the whole line.
+- **Stockfish opponents** below 2000 start with real openings, different from game to game.
+- Move highlights no longer flicker, and dialogs open once.
+
+Your games and progress are kept when you update.
+
 | Your system | File |
 |---|---|
 | Windows 10 or 11 | `Tabiya-Windows-Setup.exe` |
